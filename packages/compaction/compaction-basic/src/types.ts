@@ -32,6 +32,8 @@ export interface CompactionPolicyConfig {
   compactionRetries?: number
   /** Maximum retries after canonical context overflow; `0` disables recovery. Defaults to `1`. */
   maxOverflowRetries?: number
+  /** Optional custom summarization directive replacing the built-in default; omitted inherits default, blank fails validation. */
+  compactionInstruction?: string
 }
 
 /** Exact provider/model override merged over the default compaction policy. */
@@ -64,6 +66,7 @@ interface ResolvedPolicyFields {
   readonly maxTokens: number
   readonly compactionRetries: number
   readonly maxOverflowRetries: number
+  readonly compactionInstruction?: string
 }
 
 /** Validated immutable config whose target-specific defaults remain unresolved. */

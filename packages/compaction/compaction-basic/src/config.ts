@@ -33,6 +33,7 @@ const POLICY_CONFIG_KEYS = [
   'maxTokens',
   'compactionRetries',
   'maxOverflowRetries',
+  'compactionInstruction',
 ] as const
 
 /** Complete public top-level configuration key set. */
@@ -104,6 +105,9 @@ export function resolveConfig(config: BasicCompactionConfig = {}): ResolvedConfi
     maxTokens,
     compactionRetries: config.compactionRetries ?? 1,
     maxOverflowRetries: config.maxOverflowRetries ?? 1,
+    ...(config.compactionInstruction === undefined
+      ? {}
+      : { compactionInstruction: config.compactionInstruction }),
     modelPolicies,
     auto: config.auto ?? true,
   })
@@ -125,6 +129,7 @@ export function resolveTargetPolicy(
   const inheritedRetention: ResolvedRetention = config.retainTokens === undefined
     ? { retainRatio: config.retainRatio }
     : { retainTokens: config.retainTokens }
+  const compactionInstruction = override?.compactionInstruction ?? config.compactionInstruction
   return deepFreeze({
     target: { provider: target.provider, model: target.model },
     thresholdRatio: override?.thresholdRatio ?? config.thresholdRatio,
@@ -135,6 +140,7 @@ export function resolveTargetPolicy(
     maxTokens: override?.maxTokens ?? config.maxTokens,
     compactionRetries: override?.compactionRetries ?? config.compactionRetries,
     maxOverflowRetries: override?.maxOverflowRetries ?? config.maxOverflowRetries,
+    ...(compactionInstruction === undefined ? {} : { compactionInstruction }),
   })
 }
 
@@ -213,6 +219,9 @@ export function resolveCompactSpec(
     maxTokens: policy.maxTokens,
     compactionRetries: policy.compactionRetries,
     maxOverflowRetries: policy.maxOverflowRetries,
+    ...(policy.compactionInstruction === undefined
+      ? {}
+      : { compactionInstruction: policy.compactionInstruction }),
   })
 }
 
@@ -285,6 +294,7 @@ function validatePolicy(
   const maxTokens = config.maxTokens
   const compactionRetries = config.compactionRetries
   const maxOverflowRetries = config.maxOverflowRetries
+  const compactionInstruction = config.compactionInstruction
   if (thresholdRatio !== undefined) assertRatio(`${name}.thresholdRatio`, thresholdRatio)
   if (headroomTokens !== undefined) assertNonNegativeInteger(`${name}.headroomTokens`, headroomTokens)
   if (retainRatio !== undefined) assertRatio(`${name}.retainRatio`, retainRatio)
@@ -298,6 +308,9 @@ function validatePolicy(
   }
   if (maxOverflowRetries !== undefined) {
     assertNonNegativeInteger(`${name}.maxOverflowRetries`, maxOverflowRetries)
+  }
+  if (compactionInstruction !== undefined) {
+    assertNonBlankString(`${name}.compactionInstruction`, compactionInstruction)
   }
 
   validateSummarizationPair(config, name)
@@ -340,6 +353,12 @@ function isUnknownRecord(value: unknown): value is Record<string, unknown> {
 function assertNonEmptyString(name: string, value: unknown): asserts value is string {
   if (typeof value !== 'string' || value.length === 0) {
     throw new Error(`${name} must be a non-empty string`)
+  }
+}
+
+function assertNonBlankString(name: string, value: unknown): asserts value is string {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new Error(`${name} must be a non-empty, non-whitespace string`)
   }
 }
 

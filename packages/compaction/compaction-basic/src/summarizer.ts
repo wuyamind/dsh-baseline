@@ -16,6 +16,7 @@ interface SummaryConfig {
   readonly summarizationProvider: string
   readonly summarizationModel: string
   readonly maxTokens: number
+  readonly compactionInstruction?: string
 }
 
 /** Exact provider/model pair that receives one summarization request. */
@@ -140,11 +141,12 @@ export async function summarizeWithLlm(
   }
 
   const assembler = new BlockAssembler()
+  const instruction = config.compactionInstruction ?? COMPACTION_INSTRUCTION
   const messages: RequestMessage[] = [
     ...input.messages,
     deepFreeze({
       role: 'user',
-      content: [{ type: 'text', text: COMPACTION_INSTRUCTION }],
+      content: [{ type: 'text', text: instruction }],
     }),
   ]
   const options: GenerateOptions = {
